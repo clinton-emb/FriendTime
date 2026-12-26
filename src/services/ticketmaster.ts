@@ -1,5 +1,4 @@
-import type { ListedEvent } from "../domain/types";
-import type { Coordinates } from "../domain/types";
+import type { Coordinates, ListedEvent } from "../domain/types";
 
 const ENDPOINT = "https://app.ticketmaster.com/discovery/v2/events.json";
 const ALLOWED_PARAMS = ["apikey", "latlong", "radius", "unit", "size", "sort"] as const;
