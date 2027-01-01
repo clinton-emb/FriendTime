@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Suggestion } from "../domain/types";
+import { labelEvent } from "../domain/eventLabels";
 import { formatMiles, formatWhen } from "./format";
 import { TagEditor } from "./TagEditor";
 import { colors } from "./theme";
@@ -24,7 +25,9 @@ export function EventCard({ suggestion, tags, onChangeTags, showMatches }: Event
         {formatWhen(event.startsAt)} · {event.venue}
       </Text>
       <View style={styles.badges}>
-        <Text style={styles.badge}>{event.category}</Text>
+        {labelEvent(event).map((label) => (
+          <Text key={label} style={styles.badge}>{label}</Text>
+        ))}
         {event.source === "sample" ? <Text style={styles.badge}>Sample listing</Text> : null}
       </View>
       {showMatches ? (

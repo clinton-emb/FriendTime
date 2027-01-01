@@ -2,12 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { DEMO_ORIGIN, sampleEventsNear } from "../services/sampleData";
-import {
-  allowedTicketmasterParams,
-  buildTicketmasterUrl,
-  parseTicketmasterEvents,
-  ticketmasterQueryKeys,
-} from "../services/ticketmaster";
+import { buildSerpApiUrl, mapSerpApiEvents } from "../services/serpApi";
+import { labelEvent } from "./eventLabels";
 import { distanceMiles, offsetMiles } from "./geo";
 import { buildSuggestions } from "./match";
 import { addTag, sharedTags } from "./tags";
@@ -24,6 +20,23 @@ describe("tags", () => {
 });
 
 describe("suggestions", () => {
+  it("matches friend tags against automatic event labels", () => {
+    const event: ListedEvent = {
+      id: "concert",
+      title: "Jazz at the Hall",
+      venue: "Downtown Theater",
+      startsAt: null,
+      latitude: DEMO_ORIGIN.latitude,
+      longitude: DEMO_ORIGIN.longitude,
+      category: "Live performance",
+      source: "serpapi",
+    };
+    assert.deepEqual(labelEvent(event), ["Music", "Arts & Culture"]);
+    const tags: TagStore = { people: { "sample-alex": ["music"] }, events: {} };
+    const suggestion = buildSuggestions([alex], [event], tags, DEMO_ORIGIN)[0];
+    assert.deepEqual(suggestion?.matches[0]?.sharedTags, ["Music"]);
+  });
+
   it("matches people only when a private tag is on both the person and the event", () => {
     const events = sampleEventsNear(DEMO_ORIGIN);
     const tags: TagStore = {
@@ -73,38 +86,30 @@ describe("suggestions", () => {
   });
 });
 
-describe("ticketmaster query", () => {
-  it("sends location and the API key, and has no place for a contact", () => {
-    const url = buildTicketmasterUrl(DEMO_ORIGIN, 25, "test-key");
-    assert.deepEqual(ticketmasterQueryKeys(url).sort(), [...allowedTicketmasterParams()].sort());
+describe("SerpAPI event search", () => {
+  it("sends a city and API key without any contact data", () => {
+    const url = buildSerpApiUrl("Seattle, WA", "test-key");
     const params = new URL(url).searchParams;
-    assert.equal(params.get("latlong"), `${DEMO_ORIGIN.latitude},${DEMO_ORIGIN.longitude}`);
-    assert.equal(params.get("apikey"), "test-key");
+    assert.equal(params.get("engine"), "google_events");
+    assert.equal(params.get("q"), "events in Seattle, WA");
+    assert.equal(params.get("location"), "Seattle, WA");
+    assert.equal(params.get("api_key"), "test-key");
     assert.equal(url.includes("Alex"), false);
     assert.equal(url.includes("contact"), false);
   });
 
-  it("keeps only listings that include a place", () => {
-    const parsed = parseTicketmasterEvents({
-      _embedded: {
-        events: [
-          {
-            id: "evt-1",
-            name: "City strings",
-            url: "https://example.test/evt-1",
-            dates: { start: { dateTime: "2026-06-01T20:00:00Z" } },
-            classifications: [{ segment: { name: "Music" }, genre: { name: "Classical" } }],
-            _embedded: {
-              venues: [{ name: "Hall", location: { latitude: "47.61", longitude: "-122.33" } }],
-            },
-          },
-          { id: "evt-2", name: "No venue yet" },
-        ],
-      },
-    });
+  it("maps listings with a geocoded venue", async () => {
+    const parsed = await mapSerpApiEvents({ events_results: [
+      { title: "City strings", venue: { name: "Hall", address: "Seattle, WA" }, date: { start_date: "2026-06-01" } },
+      { title: "No venue yet" },
+    ] }, async () => ({ latitude: 47.61, longitude: -122.33 }));
     assert.equal(parsed.length, 1);
     assert.equal(parsed[0]?.title, "City strings");
-    assert.equal(parsed[0]?.category, "Music");
-    assert.equal(parsed[0]?.source, "ticketmaster");
+    assert.equal(parsed[0]?.venue, "Hall");
+    assert.equal(parsed[0]?.source, "serpapi");
+  });
+
+  it("handles missing event results", async () => {
+    assert.deepEqual(await mapSerpApiEvents({}, async () => null), []);
   });
 });

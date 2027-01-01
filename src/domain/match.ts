@@ -1,4 +1,5 @@
 import { distanceMiles } from "./geo";
+import { labelEvent } from "./eventLabels";
 import { sharedTags } from "./tags";
 import type { Coordinates, ListedEvent, Person, Suggestion, TagStore } from "./types";
 
@@ -15,7 +16,7 @@ export function buildSuggestions(
 
   return events
     .map((event) => {
-      const eventTags = tags.events[event.id] ?? [];
+      const eventTags = [...(tags.events[event.id] ?? []), ...labelEvent(event)];
       const matches = Object.entries(tags.people).flatMap(([personId, personTags]) => {
         const person = peopleById.get(personId);
         if (!person) return [];

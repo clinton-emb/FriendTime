@@ -17,7 +17,7 @@ export type ListedEvent = {
   latitude: number;
   longitude: number;
   category: string;
-  source: "ticketmaster" | "sample";
+  source: "serpapi" | "sample";
   url?: string;
 };
 

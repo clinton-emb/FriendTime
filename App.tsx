@@ -191,8 +191,9 @@ export default function App() {
         <ScrollView contentContainerStyle={styles.list}>
           <NoticeList notices={[notices.events, notices.location].filter(Boolean)} />
           <Text style={styles.helper}>
-            The category on a listing comes from the events source. Your tags are separate and
-            private.
+            Events get automatic topic labels from their title, category, and venue. Those labels
+            can match your friends’ tags; you can also add your own event tags below. Tags stay on
+            this device.
           </Text>
           {suggestions.map((suggestion) => (
             <EventCard
