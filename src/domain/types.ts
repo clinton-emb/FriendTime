@@ -14,8 +14,8 @@ export type ListedEvent = {
   title: string;
   venue: string;
   startsAt: string | null;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   category: string;
   source: "serpapi" | "sample";
   url?: string;
@@ -34,7 +34,7 @@ export type FriendMatch = {
 
 export type Suggestion = {
   event: ListedEvent;
-  distanceMiles: number;
+  distanceMiles: number | null;
   matches: FriendMatch[];
 };
 

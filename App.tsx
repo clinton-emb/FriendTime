@@ -141,7 +141,7 @@ export default function App() {
           )}
           <Text style={styles.section}>Other nearby</Text>
           {nearby.length === 0 ? (
-            <Text style={styles.empty}>No other listings inside 25 miles.</Text>
+            <Text style={styles.empty}>No other event listings found for this city.</Text>
           ) : (
             nearby.map((suggestion) => (
               <EventCard

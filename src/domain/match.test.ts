@@ -60,7 +60,7 @@ describe("suggestions", () => {
     assert.equal(suggestions[0]?.matches.length > 0, true);
   });
 
-  it("drops events outside the search radius", () => {
+  it("keeps events without applying a radius cutoff", () => {
     const far = offsetMiles(DEMO_ORIGIN, 80, 0);
     const event: ListedEvent = {
       id: "far-away",
@@ -76,12 +76,18 @@ describe("suggestions", () => {
       people: { "sample-alex": ["music"] },
       events: { "far-away": ["music"] },
     };
-    assert.deepEqual(buildSuggestions([alex], [event], tags, DEMO_ORIGIN), []);
+    const suggestions = buildSuggestions([alex], [event], tags, DEMO_ORIGIN);
+    assert.equal(suggestions.length, 1);
+    assert.equal(suggestions[0]?.distanceMiles, 80);
   });
 
   it("keeps sample events near the supplied position", () => {
     for (const event of sampleEventsNear(DEMO_ORIGIN)) {
-      assert.ok(distanceMiles(DEMO_ORIGIN, event) < 10);
+      assert.ok(
+        event.latitude !== undefined &&
+          event.longitude !== undefined &&
+          distanceMiles(DEMO_ORIGIN, { latitude: event.latitude, longitude: event.longitude }) < 10,
+      );
     }
   });
 });
@@ -98,18 +104,21 @@ describe("SerpAPI event search", () => {
     assert.equal(url.includes("contact"), false);
   });
 
-  it("maps listings with a geocoded venue", async () => {
-    const parsed = await mapSerpApiEvents({ events_results: [
-      { title: "City strings", venue: { name: "Hall", address: "Seattle, WA" }, date: { start_date: "2026-06-01" } },
+  it("keeps public listings without geocoding venues", () => {
+    const parsed = mapSerpApiEvents({ events_results: [
+      { title: "City strings", venue: { name: "Hall" }, address: ["Seattle, WA"], type: "Music", date: { start_date: "2026-06-01" } },
       { title: "No venue yet" },
-    ] }, async () => ({ latitude: 47.61, longitude: -122.33 }));
-    assert.equal(parsed.length, 1);
+    ] });
+    assert.equal(parsed.length, 2);
     assert.equal(parsed[0]?.title, "City strings");
     assert.equal(parsed[0]?.venue, "Hall");
     assert.equal(parsed[0]?.source, "serpapi");
+    assert.equal(parsed[0]?.category, "Music");
+    assert.equal(parsed[0]?.latitude, undefined);
+    assert.equal(parsed[1]?.venue, "Venue not listed");
   });
 
-  it("handles missing event results", async () => {
-    assert.deepEqual(await mapSerpApiEvents({}, async () => null), []);
+  it("handles missing event results", () => {
+    assert.deepEqual(mapSerpApiEvents({}), []);
   });
 });

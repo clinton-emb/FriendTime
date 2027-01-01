@@ -19,7 +19,9 @@ export function EventCard({ suggestion, tags, onChangeTags, showMatches }: Event
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{event.title}</Text>
-        <Text style={styles.distance}>{formatMiles(distanceMiles)}</Text>
+        {distanceMiles !== null ? (
+          <Text style={styles.distance}>{formatMiles(distanceMiles)}</Text>
+        ) : null}
       </View>
       <Text style={styles.meta}>
         {formatWhen(event.startsAt)} · {event.venue}

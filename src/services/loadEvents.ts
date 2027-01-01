@@ -1,7 +1,5 @@
 import * as Location from "expo-location";
 
-import { distanceMiles } from "../domain/geo";
-import { SEARCH_RADIUS_MILES } from "../domain/match";
 import type { Coordinates, ListedEvent } from "../domain/types";
 import { sampleEventsNear } from "./sampleData";
 import { buildSerpApiUrl, mapSerpApiEvents } from "./serpApi";
@@ -26,20 +24,17 @@ export async function loadEvents(origin: Coordinates): Promise<{
     if (!response.ok) {
       throw new Error(`Event search failed (${response.status})`);
     }
-    const events = (await mapSerpApiEvents(await response.json(), async (address) => {
-      const [result] = await Location.geocodeAsync(address);
-      return result ? { latitude: result.latitude, longitude: result.longitude } : null;
-    })).filter((event) => distanceMiles(origin, event) <= SEARCH_RADIUS_MILES);
+    const events = mapSerpApiEvents(await response.json());
     if (events.length === 0) {
       return {
         events: sampleEventsNear(origin),
-        notice: "No geocodable public listings within 25 miles came back for this area, so sample events are shown instead.",
+        notice: "No public event listings came back for this area, so sample events are shown instead.",
       };
     }
     return {
       events,
       notice:
-        "Public event listings within 25 miles. FriendTime sends your approximate city to SerpAPI and does not send your contacts or tags.",
+        "Public event listings for your detected city. FriendTime sends your approximate city to SerpAPI and does not send your contacts or tags.",
     };
   } catch {
     return {

@@ -1,9 +1,9 @@
 # FriendTime
 
 FriendTime searches public listings with SerpAPI's Google Events engine. The search is scoped
-to the user's reverse-geocoded city, then venue addresses are geocoded on device and listings
-more than 25 miles away are removed. Google Events does not provide an exact radius filter, and
-some results without geocodable venue addresses are omitted.
+to the user's reverse-geocoded city. Venue addresses are displayed as returned and are not
+geocoded or filtered by distance. Distance appears only for sample events that include known
+coordinates.
 
 ## SerpAPI setup
 
