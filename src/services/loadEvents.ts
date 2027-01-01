@@ -20,15 +20,37 @@ export async function loadEvents(origin: Coordinates): Promise<{
     const [place] = await Location.reverseGeocodeAsync(origin);
     const location = [place?.city, place?.region, place?.country].filter(Boolean).join(", ");
     if (!location) throw new Error("Could not determine a nearby city");
-    const response = await fetch(buildSerpApiUrl(location, apiKey));
+    let response = await fetch(buildSerpApiUrl(location, apiKey));
     if (!response.ok) {
       throw new Error(`Event search failed (${response.status})`);
     }
-    const events = mapSerpApiEvents(await response.json());
+    let events = mapSerpApiEvents(await response.json());
+    if (events.length === 0) {
+      const offsets = [
+        { latitude: 0.01, longitude: 0 },
+        { latitude: 0, longitude: 0.01 },
+        { latitude: -0.01, longitude: 0 },
+        { latitude: 0, longitude: -0.01 },
+      ];
+      for (const offset of offsets) {
+        const nearbyPoint = {
+          latitude: origin.latitude + offset.latitude,
+          longitude: origin.longitude + offset.longitude,
+        };
+        try {
+          response = await fetch(buildSerpApiUrl(location, apiKey, nearbyPoint));
+          if (!response.ok) continue;
+          events = mapSerpApiEvents(await response.json());
+          if (events.length > 0) break;
+        } catch {
+          // Try the next nearby coordinate if this retry fails.
+        }
+      }
+    }
     if (events.length === 0) {
       return {
         events: sampleEventsNear(origin),
-        notice: "No public event listings came back for this area, so sample events are shown instead.",
+        notice: "No public event listings came back for this city after nearby location searches, so sample events are shown instead.",
       };
     }
     return {

@@ -14,6 +14,10 @@ export type ListedEvent = {
   title: string;
   venue: string;
   startsAt: string | null;
+  description?: string | null;
+  address?: string | null;
+  locationUrl?: string;
+  eventToken?: string;
   latitude?: number;
   longitude?: number;
   category: string;

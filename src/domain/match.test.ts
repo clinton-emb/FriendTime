@@ -104,9 +104,27 @@ describe("SerpAPI event search", () => {
     assert.equal(url.includes("contact"), false);
   });
 
+  it("uses a coordinate UULE on fallback searches without a city location parameter", () => {
+    const url = buildSerpApiUrl("Claremont, California, United States", "test-key", {
+      latitude: 33.99,
+      longitude: -117.76,
+    });
+    const params = new URL(url).searchParams;
+    assert.equal(params.get("location"), null);
+    assert.match(params.get("uule") ?? "", /^a\+/);
+    assert.equal(params.get("q"), "events in Claremont, California, United States");
+  });
+
   it("keeps public listings without geocoding venues", () => {
     const parsed = mapSerpApiEvents({ events_results: [
-      { title: "City strings", venue: { name: "Hall" }, address: ["Seattle, WA"], type: "Music", date: { start_date: "2026-06-01" } },
+      {
+        title: "City strings",
+        venue: { name: "Hall" },
+        address: ["Hall", "123 Main St, Seattle, WA 98101"],
+        type: "Music",
+        event_token: "event-token",
+        date: { start_date: "2026-06-01", when: "Mon, Jun 1, 2026, 8:00 PM" },
+      },
       { title: "No venue yet" },
     ] });
     assert.equal(parsed.length, 2);
@@ -115,6 +133,9 @@ describe("SerpAPI event search", () => {
     assert.equal(parsed[0]?.source, "serpapi");
     assert.equal(parsed[0]?.category, "Music");
     assert.equal(parsed[0]?.latitude, undefined);
+    assert.equal(parsed[0]?.startsAt, "Mon, Jun 1, 2026, 8:00 PM");
+    assert.equal(parsed[0]?.address, "Hall, 123 Main St, Seattle, WA 98101");
+    assert.equal(parsed[0]?.eventToken, "event-token");
     assert.equal(parsed[1]?.venue, "Venue not listed");
   });
 

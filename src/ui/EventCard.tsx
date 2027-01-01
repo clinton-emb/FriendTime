@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Suggestion } from "../domain/types";
 import { labelEvent } from "../domain/eventLabels";
+import { loadSerpApiEventDetails, type SerpApiEventDetails } from "../services/serpApi";
 import { formatMiles, formatWhen } from "./format";
 import { TagEditor } from "./TagEditor";
 import { colors } from "./theme";
@@ -15,23 +17,80 @@ type EventCardProps = {
 
 export function EventCard({ suggestion, tags, onChangeTags, showMatches }: EventCardProps) {
   const { event, distanceMiles, matches } = suggestion;
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState(false);
+  const [details, setDetails] = useState<SerpApiEventDetails | null>(null);
+
+  function toggleDetails() {
+    if (detailsOpen) {
+      setDetailsOpen(false);
+      return;
+    }
+    setDetailsOpen(true);
+    if (!event.eventToken || details || detailsLoading) return;
+    setDetailsLoading(true);
+    setDetailsError(false);
+    void loadSerpApiEventDetails(event.eventToken)
+      .then(setDetails)
+      .catch(() => setDetailsError(true))
+      .finally(() => setDetailsLoading(false));
+  }
+
   return (
     <View style={styles.card}>
-      <View style={styles.titleRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Show details for ${event.title}`}
+        accessibilityState={{ expanded: detailsOpen }}
+        onPress={toggleDetails}
+        style={styles.titleRow}
+      >
         <Text style={styles.title}>{event.title}</Text>
+        <Text style={styles.detailsHint}>{detailsOpen ? "Hide details" : "Details"}</Text>
+      </Pressable>
+      <View style={styles.timeRow}>
+        <Text style={styles.timePill}>{formatWhen(event.startsAt)}</Text>
         {distanceMiles !== null ? (
           <Text style={styles.distance}>{formatMiles(distanceMiles)}</Text>
         ) : null}
       </View>
-      <Text style={styles.meta}>
-        {formatWhen(event.startsAt)} · {event.venue}
-      </Text>
+      <Text style={styles.meta}>{event.venue}</Text>
       <View style={styles.badges}>
         {labelEvent(event).map((label) => (
           <Text key={label} style={styles.badge}>{label}</Text>
         ))}
         {event.source === "sample" ? <Text style={styles.badge}>Sample listing</Text> : null}
       </View>
+      {detailsOpen ? (
+        <View style={styles.detailPanel}>
+          <Text style={styles.detailLabel}>Event time</Text>
+          <Text style={styles.detailText}>{formatWhen(details?.startsAt ?? event.startsAt)}</Text>
+          <Text style={styles.detailLabel}>Description</Text>
+          <Text style={styles.detailText}>
+            {detailsLoading
+              ? "Loading full event details…"
+              : details?.description || event.description || "The event listing does not include a description."}
+          </Text>
+          <Text style={styles.detailLabel}>Location</Text>
+          <Text style={styles.detailText}>{details?.address || event.address || event.venue}</Text>
+          {(details?.locationUrl || event.locationUrl)?.startsWith("https://") ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => {
+                const mapUrl = details?.locationUrl || event.locationUrl;
+                if (mapUrl) void Linking.openURL(mapUrl).catch(() => undefined);
+              }}
+              style={styles.mapLink}
+            >
+              <Text style={styles.mapLinkText}>Open location in Maps</Text>
+            </Pressable>
+          ) : null}
+          {detailsError ? (
+            <Text style={styles.detailText}>Extra details were unavailable; showing listing information.</Text>
+          ) : null}
+        </View>
+      ) : null}
       {showMatches ? (
         matches.length > 0 ? (
           <View style={styles.matches}>
@@ -103,8 +162,26 @@ const styles = StyleSheet.create({
   },
   titleRow: { alignItems: "flex-start", flexDirection: "row", gap: 12, justifyContent: "space-between" },
   title: { color: colors.ink, flex: 1, fontSize: 17, fontWeight: "700" },
+  detailsHint: { color: colors.accent, fontSize: 12, fontWeight: "700" },
+  timeRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  timePill: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.matchSoft,
+    borderRadius: 999,
+    color: colors.match,
+    fontSize: 12,
+    fontWeight: "700",
+    overflow: "hidden",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
   distance: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   meta: { color: colors.muted, fontSize: 14 },
+  detailPanel: { backgroundColor: colors.paper, borderRadius: 12, gap: 5, padding: 12 },
+  detailLabel: { color: colors.ink, fontSize: 12, fontWeight: "700", marginTop: 3 },
+  detailText: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  mapLink: { alignSelf: "flex-start", paddingVertical: 6 },
+  mapLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   badge: {
     backgroundColor: colors.paper,
