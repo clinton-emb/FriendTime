@@ -1,7 +1,7 @@
 # FriendTime
 
 FriendTime helps friends turn shared availability into real meetups. It pulls from the phone's
-contact book and local events, then suggests people and nearby activities you can meet up around.
+contact book and local events, then suggests people and nearby activities for meetups.
 
 ## Local setup
 
